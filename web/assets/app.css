@@ -134,3 +134,4 @@ legend { font-weight: 700; font-size: .9rem; padding: 0 6px; }
 /* The brand and the hub link never wrap; the long data-file path gives way instead. */
 .topbar .brand, .topbar a.home { white-space: nowrap; flex: none; }
 .topbar .wrap > .tag { flex: 1 1 auto; text-align: right; }
+.foot p { margin: 0; }
