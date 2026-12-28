@@ -1,0 +1,19 @@
+# the built binary
+/payment-gateway-settlement-reconciler
+/payment-gateway-settlement-reconciler.exe
+
+# the data file holds your orders and payouts: never commit it
+*-data.json
+*-data.json.tmp-*
+settlement-journal*.csv
+order-reconciliation.csv
+
+# scratch
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

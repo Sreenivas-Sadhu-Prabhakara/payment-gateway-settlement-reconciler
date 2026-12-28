@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Payment-Gateway Settlement Reconciler · Open MSME</title>
+<meta name="description" content="A free, offline tool that matches a payment gateway's settlement report to your shop's orders and your bank statement, flags unsettled, short-settled, held and double-refunded payments, and books each payout as a journal entry with the MDR and the GST or VAT on it split out.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Settlement Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Finance · India and the Philippines</p>
+    <h1>Payment-gateway settlement reconciler</h1>
+    <p class="lede">Gateways pay out in batches a day or two later, net of their fee, the tax on that fee, refunds and chargebacks. The batches never line up one-to-one with your orders. This tool shows, order by order, whether you were actually paid, and books each payout so the GST or VAT on the gateway's fee can be claimed.</p>
+    <div class="who">
+      <span class="pill">Online sellers, D2C brands, service businesses</span>
+      <span class="pill reg">Your gateway agreement · RBI PA Directions · BSP Circular 1238 · RR 16-2023</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>You give it three files, all exported from systems you already use: your shop's <strong>order export</strong>, the gateway's <strong>settlement report</strong> (Razorpay, Cashfree, PayU, PayMongo, Xendit, Maya or any other that exports CSV), and, if you want the payouts checked against the bank, your <strong>bank statement</strong>. Then it:</p>
+    <div class="featgrid">
+      <div class="feat"><h3>Matches every line</h3><p>Each payment, refund and chargeback line is tied to an order by payment ID or order ID. An ID that matches only after ignoring case, spaces and "#" is shown as a look-alike for you to check. A line it cannot tie to any order is listed, never dropped.</p></div>
+      <div class="feat"><h3>Rebuilds each order</h3><p>Captured, fee, tax on the fee, withholding, refunds, chargebacks and net received, for every order in your export. Every order gets exactly one status.</p></div>
+      <div class="feat"><h3>Flags what is wrong</h3><p>Unsettled past your agreement's T+N. Short-settled: captured less than the order, a fee above your agreed rate, or a net that does not add up. Held by the gateway. Refunded more than was captured, or twice.</p></div>
+      <div class="feat"><h3>Checks the bank</h3><p>Each payout is looked for in the bank statement by its UTR or settlement ID. A credit smaller than the report's net is a short payout. A payout missing from the statement is flagged.</p></div>
+      <div class="feat"><h3>Books the journal</h3><p>One balanced entry per payout: bank, gateway charges, input GST (IGST or CGST + SGST) or input VAT on them, withholding, refunds, chargebacks, and the clearing account. Any gap goes to a named suspense line.</p></div>
+      <div class="feat"><h3>Refuses to guess</h3><p>A file with a single unreadable row is refused whole. "1,5" is an error, not 15. A day-first file with "03/14/2026" in it is an error. Two files 100 times apart (paise against rupees) raise a warning.</p></div>
+    </div>
+
+    <h2>Who it's for</h2>
+    <p>Online sellers and D2C or service businesses in <strong>India</strong> and the <strong>Philippines</strong> that collect through a payment gateway and cannot tell from the payout email whether every order was paid. Also their bookkeepers, who need the gateway's fee and the tax on it as separate lines.</p>
+
+    <h2>A worked example (made up)</h2>
+    <p><strong>Every name and number below is invented to show the arithmetic.</strong> Do not copy any rate from it. Your rates come from your own agreement.</p>
+    <p>A shop's gateway agreement says card payments cost 2% and UPI 0%, GST on the fee is 18%, and payouts are T+2 days. Payout S1 on 3 December 2026 carries these lines:</p>
+<pre tabindex="0">order   type     gross      fee     GST on fee   net
+A1001   payment  1,000.00   20.00   3.60         976.40
+A1002   payment    500.00    0.00   0.00         500.00   (UPI)
+A1007   payment  1,200.00   24.00   4.32       1,171.68
+A1007   refund   1,200.00                     -1,200.00
+A1007   refund   1,200.00                     -1,200.00   refunded twice
+A1009   payment  1,500.00   37.50   6.75       1,455.75   2.5% charged, 2% agreed
+1008    payment    600.00   12.00   2.16         585.84   shop calls it "#1008"
+Z9999   refund     250.00                       -250.00   not one of the shop's orders
+A1006   payment    800.00   16.00   2.88         781.12   ON HOLD: in no payout</pre>
+    <p>By hand: customer payments 1,000 + 500 + 1,200 + 1,500 + 600 = <strong>₹4,800.00</strong>. Refunds 1,200 + 1,200 + 250 = ₹2,650.00. Fees ₹93.50. GST on fees 3.60 + 4.32 + 6.75 + 2.16 = ₹16.83. Net = 4,800.00 − 2,650.00 − 93.50 − 16.83 = <strong>₹2,039.67</strong>. The bank statement shows ₹2,030.00 with UTR987654321 in the narration, so the payout is <strong>short by ₹9.67</strong>.</p>
+    <p>Order by order, the tool says: A1009 is <em>short-settled</em> by ₹7.50 (2% of ₹1,500 is ₹30.00, ₹37.50 was taken). A1007 has a <em>refund problem</em>: ₹2,400 refunded against ₹1,200 captured. A1006 is <em>held</em>. An order dated 1 December that is in no line is <em>unsettled</em>: due by 3 December under T+2, and the report runs to 3 December. One dated 2 December is <em>not yet due</em>. The Z9999 refund is listed as money taken for an order the shop does not have. "#1008" is settled, shown as matched after ignoring the "#".</p>
+    <p>The journal entry for S1:</p>
+<pre tabindex="0">                                          debit      credit
+Bank: gateway payouts                  2,039.67
+Payment gateway charges (MDR)             93.50
+Input IGST on gateway charges             16.83
+Refunds to customers                   2,650.00
+Gateway clearing: customer payments                4,800.00
+                                       4,800.00    4,800.00</pre>
+    <p>Until the cycle, the card rate, the UPI rate and the GST rate are ticked as confirmed, every row of the exported journal says DRAFT.</p>
+
+    <h2>The rules it works from</h2>
+    <ul>
+      <li><strong>Settlement timeline: your agreement.</strong> The RBI Master Direction on Regulation of Payment Aggregators (15 September 2025, updated 11 November 2026) requires the aggregator to credit the merchant as the agreement says, and the agreement to state the timeline. RBI does not fix T+1 or T+2 for the merchant. So the cycle is a setting per gateway, and a late payout is reported as late against your agreement.</li>
+      <li><strong>UPI MDR: 0% by default.</strong> A 0.4% charge on UPI payments above ₹2,000 at large merchants was announced for 15 October 2026 and deferred on 13 October 2026 with no new date (news reports, as checked on 22 December 2026). Any fee on a UPI payment is flagged as a query.</li>
+      <li><strong>GST on the gateway's fee: 18% starting value</strong>, from a secondary source, to be confirmed against the gateway's tax invoice. Input tax credit is taken against that invoice as it appears in your GSTR-2B. Use the <a href="https://sreenivas-sadhu-prabhakara.github.io/gstr2b-itc-reconciler/">GSTR-2B ITC reconciler</a> for that step.</li>
+      <li><strong>VAT on the gateway's fee in the Philippines: 12% starting value</strong>, NIRC Section 108 as summarised by PwC, to be confirmed.</li>
+      <li><strong>Withholding in the Philippines:</strong> under RR 16-2023 as amended by RR 5-2025, e-marketplaces and payment providers withhold 0.5% of the gross they remit, creditable with BIR Form 2307. Nothing is withheld while your yearly receipts from all platforms are PHP 500,000 or less. The tool books withholding as a tax credit apart from the fees and compares it with the 2307 total you enter. See also the <a href="https://sreenivas-sadhu-prabhakara.github.io/bir-2307-withholding-tracker/">BIR 2307 tracker</a>.</li>
+      <li><strong>BSP Circular 1238:</strong> since 4 July 2026, merchants with monthly gross receipts up to PHP 250,000 should pay no fee on e-payments they receive. If you tick that you are such a merchant, any fee on a payment from that date is flagged as a question to ask the gateway. It is not called illegal, because which payment types the circular covers was not confirmed.</li>
+    </ul>
+
+    <h2>How to run it</h2>
+    <p>You need Go 1.25 or later. The tool uses only the standard library.</p>
+<pre tabindex="0">git clone https://github.com/sreenivas-sadhu-prabhakara/payment-gateway-settlement-reconciler
+cd payment-gateway-settlement-reconciler
+go build
+./payment-gateway-settlement-reconciler -addr 127.0.0.1:8080 -data ./payment-gateway-settlement-reconciler-data.json</pre>
+    <p>Open the address it prints. Add your gateway under <em>Gateway settings</em> with the rates from your agreement, import the files, and read the Orders, Payouts and Journal tabs.</p>
+
+    <div class="note">
+      <strong>Scope.</strong> This tool reconciles; it does not make anyone compliant. It only checks a fee against a rate you entered. It does not know bank holidays, and it reads one settlement report at a time. The journal CSV is this tool's own layout, not any accounting package's import format and not a statutory form. Nothing it prints is a tax invoice or a BIR e-invoice. Your files stay in one JSON file on your machine. No network connection is ever made.
+    </div>
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence.</span>
+    <span>Not tax or legal advice.</span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

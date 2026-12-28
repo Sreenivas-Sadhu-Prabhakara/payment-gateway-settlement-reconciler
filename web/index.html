@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Payment-Gateway Settlement Reconciler · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Settlement Reconciler <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your data is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Finance · India and the Philippines</p>
+    <h1>Were you paid for every order?</h1>
+    <p class="lede">Import your payment gateway's settlement report and your shop's order export. Each payout line is matched to an order, its fee, tax on the fee, refunds and chargebacks are rebuilt, and anything unsettled, short-settled, held or refunded twice is flagged. Each payout is then booked as a journal entry with the fee and the GST or VAT on it split out.</p>
+    <div class="who">
+      <span class="pill">Online sellers, D2C brands, service businesses</span>
+      <span class="pill reg">Your gateway agreement · RBI PA Directions · BSP Circular 1238 · RR 16-2023</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <div class="gwline">
+    <p id="gw-now" class="gwnow"></p>
+    <p id="draft" class="draft" hidden></p>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="import" aria-pressed="true">Import files</button>
+    <button type="button" data-tab="orders" aria-pressed="false">Orders</button>
+    <button type="button" data-tab="payouts" aria-pressed="false">Payouts</button>
+    <button type="button" data-tab="journal" aria-pressed="false">Journal</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Gateway settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── import ───────── -->
+  <section class="card panel" id="panel-import">
+    <h2>Import the three files</h2>
+    <p class="hint">Files are read on this computer and kept in the data file shown at the top. A file with any unreadable row is refused whole, with every problem listed. Nothing is half-imported. Check the column list after each import: it shows which of your headings was read as what.</p>
+    <div class="imports">
+      <div class="imp" id="imp-orders">
+        <h3>1 · Your shop's order export</h3>
+        <p class="hint">One row per order: order ID, date, amount; payment status, method and refunded amount if you have them.</p>
+        <div class="field"><label for="f-orders">CSV file</label><input type="file" id="f-orders" accept=".csv,.txt,text/csv"></div>
+        <div class="row2">
+          <div class="field"><label for="u-orders">Amounts are in</label>
+            <select id="u-orders"><option value="major" selected>rupees or pesos (1,250.50)</option><option value="minor">paise or centavos (125050)</option></select></div>
+          <div class="field"><label for="d-orders">Dates like 03/12/2026 are</label>
+            <select id="d-orders"><option value="dmy" selected>day first (3 December)</option><option value="mdy">month first (12 March)</option></select></div>
+        </div>
+        <div class="btnrow"><button class="btn primary" type="button" data-import="orders">Import orders</button><button class="btn ghost" type="button" data-clear="orders">Clear</button></div>
+        <div class="impstate" data-state="orders"></div>
+      </div>
+      <div class="imp" id="imp-settlement">
+        <h3>2 · The gateway's settlement report</h3>
+        <p class="hint">One row per payment, refund or chargeback: type, order or payment ID, amount, fee, tax on fee, net, and settlement ID, date, UTR and hold flag if the report has them.</p>
+        <div class="field"><label for="f-settlement">CSV file</label><input type="file" id="f-settlement" accept=".csv,.txt,text/csv"></div>
+        <div class="row2">
+          <div class="field"><label for="u-settlement">Amounts are in</label>
+            <select id="u-settlement"><option value="major" selected>rupees or pesos (1,250.50)</option><option value="minor">paise or centavos (125050)</option></select></div>
+          <div class="field"><label for="d-settlement">Dates like 03/12/2026 are</label>
+            <select id="d-settlement"><option value="dmy" selected>day first (3 December)</option><option value="mdy">month first (12 March)</option></select></div>
+        </div>
+        <div class="btnrow"><button class="btn primary" type="button" data-import="settlement">Import settlement report</button><button class="btn ghost" type="button" data-clear="settlement">Clear</button></div>
+        <div class="impstate" data-state="settlement"></div>
+      </div>
+      <div class="imp" id="imp-bank">
+        <h3>3 · Your bank statement <span class="opt">optional</span></h3>
+        <p class="hint">Needs a date and a separate credit (deposit) column. With the narration or reference, a payout is matched by its UTR and a short payout is found. Without them it can be matched by exact amount only.</p>
+        <div class="field"><label for="f-bank">CSV file</label><input type="file" id="f-bank" accept=".csv,.txt,text/csv"></div>
+        <div class="row2">
+          <div class="field"><label for="u-bank">Amounts are in</label>
+            <select id="u-bank"><option value="major" selected>rupees or pesos (1,250.50)</option><option value="minor">paise or centavos (125050)</option></select></div>
+          <div class="field"><label for="d-bank">Dates like 03/12/2026 are</label>
+            <select id="d-bank"><option value="dmy" selected>day first (3 December)</option><option value="mdy">month first (12 March)</option></select></div>
+        </div>
+        <div class="btnrow"><button class="btn primary" type="button" data-import="bank">Import bank statement</button><button class="btn ghost" type="button" data-clear="bank">Clear</button></div>
+        <div class="impstate" data-state="bank"></div>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="clear-all">Clear all imported files</button></div>
+    <p class="note">Only one gateway's files are open at a time, read against that gateway's agreement in Gateway settings. To check another gateway, clear the files and switch.</p>
+  </section>
+
+  <!-- ───────── orders ───────── -->
+  <section class="card panel" id="panel-orders" hidden>
+    <h2>Every order, worst first</h2>
+    <div class="need" data-need></div>
+    <div class="warnings" data-warnings></div>
+    <div class="counts" id="order-counts"></div>
+    <div class="row2 filters">
+      <div class="field"><label for="order-filter">Show</label>
+        <select id="order-filter"><option value="attention" selected>Needs attention (red and amber)</option><option value="all">All orders</option></select></div>
+      <div class="field"><label for="order-search">Find an order</label><input type="text" id="order-search" placeholder="order ID" autocomplete="off"></div>
+    </div>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="orders-table">
+        <thead><tr><th>Order</th><th>Status</th><th class="num">Order</th><th class="num">Captured</th><th class="num">Fee + tax</th><th class="num">Refunds</th><th class="num">Net received</th><th class="num">Short by</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="orders-empty" hidden></p>
+    <div class="btnrow"><a class="btn ghost" id="orders-csv" href="api/orders.csv" download>Download order reconciliation (CSV)</a></div>
+
+    <h3 class="sub">Settlement lines not tied to any order</h3>
+    <p class="hint">A payment for an order you do not have, money taken back for one, or a line repeated in an overlapping export. Each needs an answer from you or the gateway.</p>
+    <div id="unmatched"></div>
+    <p class="note">Each status comes from the rule shown beside it. "Settled" means the lines in this report add up and the fee is within the rate you entered. It does not mean the gateway's agreement or any law has been complied with. A fee is only checked against a rate you entered and confirmed.</p>
+  </section>
+
+  <!-- ───────── payouts ───────── -->
+  <section class="card panel" id="panel-payouts" hidden>
+    <h2>Payouts, and whether the bank got them</h2>
+    <div class="need" data-need></div>
+    <div id="batches"></div>
+    <h3 class="sub">Held by the gateway</h3>
+    <p class="hint">Lines the report marks on hold are in no payout until released.</p>
+    <div id="held"></div>
+  </section>
+
+  <!-- ───────── journal ───────── -->
+  <section class="card panel" id="panel-journal" hidden>
+    <h2>Bank-ready journal, one entry per payout</h2>
+    <div class="need" data-need></div>
+    <p class="draftbig" id="journal-draft" hidden></p>
+    <p class="note">The journal CSV is <strong>this tool's own layout</strong> (status, date, voucher, account, debit, credit, currency, narration). It is not the import format of Tally, Zoho Books, QuickBooks or any other package. Map the columns before importing. The customer payments are credited to <em>Gateway clearing</em>, which your sales entries should have debited when each sale was booked.</p>
+    <p class="note" id="itc-note"></p>
+    <div id="journal"></div>
+    <div class="btnrow"><a class="btn primary" id="journal-csv" href="api/journal.csv" download>Download journal (CSV)</a><button class="btn ghost" type="button" id="print">Print</button></div>
+    <div id="f2307" hidden>
+      <h3 class="sub">Withholding against BIR Form 2307</h3>
+      <p class="hint">The gateway should give you Form 2307 for what it withheld. Enter the total on the 2307s that cover the same payouts.</p>
+      <div class="row2">
+        <div class="field"><label for="f2307-amt">Total on your Form 2307s, in pesos</label><input type="text" id="f2307-amt" inputmode="decimal" placeholder="e.g. 1,234.50" autocomplete="off"></div>
+        <div class="field"><span class="lbl">&nbsp;</span><button class="btn ghost" type="button" id="f2307-save">Compare</button></div>
+      </div>
+      <p id="f2307-out"></p>
+    </div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Gateway settings, from your agreement</h2>
+    <p class="hint">Every check compares the report with what you enter here. Card, net-banking and wallet rates are never filled in for you: copy them from your agreement or rate card. Until every figure is ticked as confirmed, the journal says DRAFT.</p>
+    <div class="row2">
+      <div class="field"><label for="gw-pick">Gateway</label><select id="gw-pick"></select></div>
+      <div class="field"><span class="lbl">&nbsp;</span><div class="btnrow tight"><button class="btn ghost" type="button" id="gw-use">Use this gateway</button><button class="btn ghost" type="button" id="gw-new">Add a gateway</button></div></div>
+    </div>
+
+    <form id="gw-form" class="gwform" novalidate>
+      <div class="row2">
+        <div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="60" placeholder="e.g. Razorpay" autocomplete="off"></div>
+        <div class="field"><label for="p-country">Country and currency</label>
+          <select id="p-country"><option value="IN">India, rupees</option><option value="PH">Philippines, pesos</option></select></div>
+      </div>
+      <fieldset>
+        <legend>Settlement cycle</legend>
+        <div class="row2">
+          <div class="field"><label for="p-cycle">T + days <span class="hint">from your agreement; 0 = not entered</span></label><input type="number" id="p-cycle" min="0" max="60" step="1"></div>
+          <div class="field checks">
+            <label><input type="checkbox" id="p-biz"> count working days only (Mon–Fri)</label>
+            <label><input type="checkbox" id="p-cycle-ok"> confirmed against my agreement</label>
+          </div>
+        </div>
+        <p class="hint">RBI leaves the settlement timeline to your agreement with the aggregator. A late payout here means late against your agreement, not against an RBI T+1 rule. Bank holidays are not counted.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Fee (MDR) per payment method</legend>
+        <p class="hint">Name the method as your reports write it (card, UPI, netbanking, wallet, GCash, QR Ph). Rate is a percent of the gross, plus a fixed amount per payment.</p>
+        <div id="methods"></div>
+        <div class="btnrow tight"><button class="btn ghost" type="button" id="add-method">Add a method</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>Tax on the gateway's fee</legend>
+        <div class="row2">
+          <div class="field"><label for="p-tax" id="p-tax-label">GST on the fee, %</label><input type="text" id="p-tax" inputmode="decimal" autocomplete="off"></div>
+          <div class="field checks"><label><input type="checkbox" id="p-tax-ok"> confirmed against the gateway's tax invoice</label></div>
+        </div>
+        <div class="field in-only"><label for="p-split">GST on the gateway's invoice is charged as</label>
+          <select id="p-split"><option value="igst">IGST (gateway bills from another state)</option><option value="cgst_sgst">CGST + SGST (gateway bills from your state)</option></select></div>
+      </fieldset>
+      <fieldset class="ph-only">
+        <legend>Philippines: withholding and the small-merchant fee rule</legend>
+        <div class="row2">
+          <div class="field"><label for="p-wht">Withheld by the gateway, % of gross</label><input type="text" id="p-wht" inputmode="decimal" autocomplete="off"></div>
+          <div class="field checks"><label><input type="checkbox" id="p-wht-ok"> confirmed</label></div>
+        </div>
+        <div class="field checks">
+          <label><input type="checkbox" id="p-wht-exempt"> I have declared yearly receipts from all platforms of PHP 500,000 or less (nothing should be withheld)</label>
+          <label><input type="checkbox" id="p-small"> my monthly gross receipts are PHP 250,000 or less (BSP Circular 1238 small merchant)</label>
+        </div>
+      </fieldset>
+      <p class="unconf" id="p-unconf"></p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save gateway</button><button class="btn ghost" type="button" id="gw-delete">Delete gateway</button></div>
+    </form>
+
+    <h3 class="sub">Where the starting figures come from</h3>
+    <p class="hint">None of these is checked by this tool against the official text. "Secondary source" means a news report or a firm's note, not the regulator's own page.</p>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="params"><thead><tr><th>Setting</th><th>Starting value</th><th>Basis</th><th>Status</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="note">Related Open MSME tools: claim the GST on gateway fees only against the gateway's invoice in your GSTR-2B (<a href="https://sreenivas-sadhu-prabhakara.github.io/gstr2b-itc-reconciler/">GSTR-2B ITC reconciler</a>); track 2307s from all payers (<a href="https://sreenivas-sadhu-prabhakara.github.io/bir-2307-withholding-tracker/">BIR 2307 tracker</a>); sort the rest of the bank statement (<a href="https://sreenivas-sadhu-prabhakara.github.io/upi-gcash-statement-categorizer/">UPI/GCash statement categorizer</a>).</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence. Your files never leave this computer.</span>
+    <span>This tool reconciles; it does not make anyone compliant. Check findings with your gateway and your accountant.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
