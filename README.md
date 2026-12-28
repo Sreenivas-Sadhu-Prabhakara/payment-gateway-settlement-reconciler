@@ -24,7 +24,7 @@ Then, for every order and every settlement line:
   - *before this report*: the due date is before the report starts, so look in the earlier one;
   - *short-settled*: captured less than the order, a fee above the rate you entered, or a net smaller than gross − fee − tax − withholding;
   - *held*: on hold at the gateway, so in no payout;
-  - *refund problem*: refunded more than was captured, more than your shop recorded, or two refunds of the same amount;
+  - *refund problem*: refunded more than was captured (or, when the payment is in an earlier report, more than the order), more than your shop recorded, or two refunds of the same amount;
   - *charged twice?*: two payment lines on one order, or a payment on an order your shop marks cancelled;
   - queries: a UPI fee, a tax on fee that is not the set percent of the fee, withholding off the set rate, or (Philippines) a fee on a declared small merchant.
 - **Payouts** grouped by settlement ID (or date + UTR) and checked against the bank. A payout is matched by its UTR or settlement ID appearing in the narration, which can detect a short payout. Failing that it is matched by exact amount within 7 days, which is labelled as amount-only. A payout missing from a statement that covers its date is flagged.
@@ -57,7 +57,8 @@ One entry per payout, in **this tool's own working layout**: `status, date, vouc
 
 | Account | Side |
 | --- | --- |
-| Bank: gateway payouts | Dr net (Cr if the payout is a net debit) |
+| Bank: gateway payouts | Dr net (Cr if the payout is a net debit); when the bank statement shows the payout short or missing, Dr only what arrived |
+| Payout not received in the bank: claim from the gateway | Dr the part of the net the bank statement does not show |
 | Payment gateway charges (MDR) | Dr fees |
 | Input IGST / CGST / SGST, or Input VAT, on gateway charges | Dr tax on fees |
 | Creditable withholding tax (PH) / Tax withheld by the gateway (IN) | Dr withholding |

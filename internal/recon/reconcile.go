@@ -315,8 +315,10 @@ func Reconcile(in Input) Result {
 		case UnknownStatus:
 			add("UNKNOWN_STATUS", Warn, "Your shop's status %q is not one this tool knows, so it cannot say whether the gateway owed you for this order.", o.Status)
 		case Skip:
-			if len(payLines) > 0 {
+			if len(payLines) > 0 && refundGross < r.Captured-Tolerance {
 				add("SKIP_PAID", Warn, "Your shop marks this order %q, but the gateway took a payment of %s for it.", nonBlank(o.Status, o.Method), money(r.Captured))
+			} else if len(payLines) > 0 {
+				add("SKIP_REFUNDED", Info, "Your shop marks this order %q; the gateway's payment of %s was refunded in full.", nonBlank(o.Status, o.Method), money(r.Captured))
 			} else if len(owned[i]) == 0 {
 				add("SKIP", Info, "Marked %q in your shop: no gateway payout expected.", nonBlank(o.Status, o.Method))
 			}
@@ -335,9 +337,15 @@ func Reconcile(in Input) Result {
 		if len(payLines) > 1 {
 			add("MULTI_PAY", Warn, "%d payment lines for one order: the customer may have been charged twice.", len(payLines))
 		}
-		if refundGross > r.Captured+Tolerance {
-			add("REFUND_OVER", Bad, "Refunded %s in total, more than the %s the gateway captured: a double refund?", money(refundGross), money(r.Captured))
-			r.Shortfall += refundGross - r.Captured
+		// A refund often lands in a later report than its payment; then the
+		// order amount, not the zero captured here, is what it may not exceed.
+		base, baseText := r.Captured, "the "+money(r.Captured)+" the gateway captured"
+		if len(payLines) == 0 && refundGross > 0 {
+			base, baseText = o.Amount, "the order's "+money(o.Amount)+" (its payment is not in this report)"
+		}
+		if refundGross > base+Tolerance {
+			add("REFUND_OVER", Bad, "Refunded %s in total, more than %s: a double refund?", money(refundGross), baseText)
+			r.Shortfall += refundGross - base
 		}
 		if dupAmount(refundAmounts) {
 			add("REFUND_DUP", Warn, "Two or more refunds of the same amount on this order. Check it was not refunded twice.")
@@ -422,7 +430,11 @@ func missingPayment(p Profile, o Order, res *Result, add func(code, level, forma
 	case due < res.From:
 		add("BEFORE", Warn, "Due by %s under your %s agreement, before this report starts on %s. Look for it in the earlier report; if it is not there, it was never paid.", due, cycle, res.From)
 	case due <= res.To:
-		add("UNSETTLED", Bad, "Not paid out. Due by %s under your %s agreement, and this report runs to %s. A late payout breaches your agreement with the gateway (RBI leaves the timeline to the agreement). Bank holidays are not counted by this tool.", due, cycle, res.To)
+		why := ""
+		if p.Country == "IN" {
+			why = " (RBI leaves the timeline to the agreement)"
+		}
+		add("UNSETTLED", Bad, "Not paid out. Due by %s under your %s agreement, and this report runs to %s. A late payout breaches your agreement with the gateway%s. Bank holidays are not counted by this tool.", due, cycle, res.To, why)
 	default:
 		add("NOT_DUE", Info, "Not due yet: due by %s under your %s agreement, after this report ends on %s.", due, cycle, res.To)
 	}

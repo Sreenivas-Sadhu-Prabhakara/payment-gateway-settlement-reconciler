@@ -173,11 +173,14 @@ func TestScenarioPayoutAndJournal(t *testing.T) {
 		got[l.Account] = [2]int64{l.Debit, l.Credit}
 	}
 	want := map[string][2]int64{
-		AccBank:     {203_967, 0},
-		AccCharges:  {9_350, 0},
-		AccIGST:     {1_683, 0},
-		AccRefunds:  {265_000, 0},
-		AccClearing: {0, 480_000},
+		// The bank got 2030.00 of the 2039.67: only that is debited to the
+		// bank, the 9.67 is a claim on the gateway.
+		AccBank:        {203_000, 0},
+		AccNotReceived: {967, 0},
+		AccCharges:     {9_350, 0},
+		AccIGST:        {1_683, 0},
+		AccRefunds:     {265_000, 0},
+		AccClearing:    {0, 480_000},
 	}
 	for acc, w := range want {
 		if got[acc] != w {
@@ -194,7 +197,7 @@ func TestScenarioPayoutAndJournal(t *testing.T) {
 	if err := WriteJournalCSV(&csvOut, r); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(csvOut.String(), "DRAFT") || !strings.Contains(csvOut.String(), "2039.67") {
+	if !strings.Contains(csvOut.String(), "DRAFT") || !strings.Contains(csvOut.String(), "2030.00") || !strings.Contains(csvOut.String(), "9.67") {
 		t.Errorf("journal CSV:\n%s", csvOut.String())
 	}
 }
@@ -394,5 +397,103 @@ func TestBankMatchByAmountOnlyAndMissing(t *testing.T) {
 	r = runScenario(t, settlementCSV, "")
 	if b := r.Batches[0]; b.BankLevel != Info || !strings.Contains(b.BankText, "not checked") {
 		t.Errorf("no bank file read as %s", b.BankLevel)
+	}
+}
+
+func TestJournalDebitsTheBankOnlyWithWhatArrived(t *testing.T) {
+	none := "Date,Description,Credit\n01/12/2026,x,1.00\n10/12/2026,y,5.00\n"
+	r := runScenario(t, settlementCSV, none)
+	e := r.Journal[0]
+	for _, l := range e.Lines {
+		if l.Account == AccBank {
+			t.Errorf("a payout missing from the bank statement was debited to the bank: %+v", l)
+		}
+		if l.Account == AccNotReceived && l.Debit != 203_967 {
+			t.Errorf("claim on the gateway %d, want 203967", l.Debit)
+		}
+	}
+	if e.Debits != e.Credits {
+		t.Errorf("journal does not balance: %d vs %d", e.Debits, e.Credits)
+	}
+	// Received in full: the whole net goes to the bank, no claim line.
+	full := "Date,Narration,Credit\n03/12/2026,NEFT CR RAZORPAY UTR987654321,2039.67\n"
+	r = runScenario(t, settlementCSV, full)
+	for _, l := range r.Journal[0].Lines {
+		if l.Account == AccNotReceived || (l.Account == AccBank && l.Debit != 203_967) {
+			t.Errorf("a payout received in full booked %+v", l)
+		}
+	}
+}
+
+// A refund usually lands in a later report than its payment. The order
+// export is ₹1,000, the shop recorded the refund, and the payment was settled
+// in last month's report: that is a normal refund, not a double one.
+func TestRefundOfAnEarlierPaymentIsNotADoubleRefund(t *testing.T) {
+	p := scenarioProfile()
+	o, err := ParseOrders("Order ID,Order date,Total,Payment status,Refunded amount\nB1,25/11/2026,1000.00,refunded,1000.00\nB2,25/11/2026,1000.00,refunded,2000.00\n", INR, Major, DMY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := ParseSettlement("entity_id,type,order_id,amount,fee,tax,settled_at,settlement_id,method,net\n"+
+		"R1,refund,B1,1000.00,0,0,04/12/2026,S2,card,-1000.00\n"+
+		"R2,refund,B2,1000.00,0,0,04/12/2026,S2,card,-1000.00\nR3,refund,B2,1000.00,0,0,04/12/2026,S2,card,-1000.00\n", INR, Major, DMY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Reconcile(Input{Profile: p, Orders: o, Settlement: s})
+	b1 := order(t, r, "B1")
+	if hasCode(b1.Flags, "REFUND_OVER") || b1.Shortfall != 0 || b1.Status != "Before this report" {
+		t.Errorf("a refund of an earlier payment read as %s, short %d: %+v", b1.Status, b1.Shortfall, b1.Flags)
+	}
+	b2 := order(t, r, "B2")
+	if !hasCode(b2.Flags, "REFUND_OVER") || b2.Shortfall != 100_000 {
+		t.Errorf("₹2,000 refunded on a ₹1,000 order not caught: short %d %+v", b2.Shortfall, b2.Flags)
+	}
+	if r.Shortfall != 100_000 {
+		t.Errorf("money at risk %d, want 100000 (only B2's excess)", r.Shortfall)
+	}
+}
+
+func TestCancelledAndFullyRefundedIsNotChargedTwice(t *testing.T) {
+	p := scenarioProfile()
+	o, err := ParseOrders("Order ID,Order date,Total,Payment status\nC1,01/12/2026,500.00,cancelled\nC2,01/12/2026,500.00,cancelled\n", INR, Major, DMY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := ParseSettlement("entity_id,type,order_id,amount,fee,tax,settled_at,settlement_id,method,net\n"+
+		"P1,payment,C1,500.00,10.00,1.80,03/12/2026,S1,card,488.20\nF1,refund,C1,500.00,0,0,03/12/2026,S1,card,-500.00\n"+
+		"P2,payment,C2,500.00,10.00,1.80,03/12/2026,S1,card,488.20\n", INR, Major, DMY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Reconcile(Input{Profile: p, Orders: o, Settlement: s})
+	if c1 := order(t, r, "C1"); c1.Status == "Charged twice?" || !hasCode(c1.Flags, "SKIP_REFUNDED") {
+		t.Errorf("a cancelled order paid and refunded in full read as %s: %+v", c1.Status, c1.Flags)
+	}
+	if c2 := order(t, r, "C2"); c2.Status != "Charged twice?" {
+		t.Errorf("a cancelled order the gateway kept the money for read as %s", c2.Status)
+	}
+}
+
+func TestPhilippineLatePayoutDoesNotCiteRBI(t *testing.T) {
+	p := NewProfile("PH gateway", "PH")
+	p.CycleDays = 1
+	o, err := ParseOrders("Order ID,Date,Amount\nPH-1,12/02/2026,500.00\nPH-2,12/01/2026,700.00\n", PHP, Major, MDY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := ParseSettlement("type,order_id,amount,fee,net,payout_id,payout_date\npayment,PH-2,700.00,0,700.00,PO1,12/03/2026\n", PHP, Major, MDY, p.Zone())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Reconcile(Input{Profile: p, Orders: o, Settlement: s})
+	a := order(t, r, "PH-1")
+	if a.Status != "Unsettled" {
+		t.Fatalf("PH-1 %s", a.Status)
+	}
+	for _, f := range a.Flags {
+		if strings.Contains(f.Text, "RBI") {
+			t.Errorf("a Philippine payout judged by an Indian regulator: %s", f.Text)
+		}
 	}
 }

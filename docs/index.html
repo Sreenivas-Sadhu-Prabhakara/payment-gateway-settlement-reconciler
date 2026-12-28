@@ -66,9 +66,11 @@ Z9999   refund     250.00                       -250.00   not one of the shop's 
 A1006   payment    800.00   16.00   2.88         781.12   ON HOLD: in no payout</pre>
     <p>By hand: customer payments 1,000 + 500 + 1,200 + 1,500 + 600 = <strong>₹4,800.00</strong>. Refunds 1,200 + 1,200 + 250 = ₹2,650.00. Fees ₹93.50. GST on fees 3.60 + 4.32 + 6.75 + 2.16 = ₹16.83. Net = 4,800.00 − 2,650.00 − 93.50 − 16.83 = <strong>₹2,039.67</strong>. The bank statement shows ₹2,030.00 with UTR987654321 in the narration, so the payout is <strong>short by ₹9.67</strong>.</p>
     <p>Order by order, the tool says: A1009 is <em>short-settled</em> by ₹7.50 (2% of ₹1,500 is ₹30.00, ₹37.50 was taken). A1007 has a <em>refund problem</em>: ₹2,400 refunded against ₹1,200 captured. A1006 is <em>held</em>. An order dated 1 December that is in no line is <em>unsettled</em>: due by 3 December under T+2, and the report runs to 3 December. One dated 2 December is <em>not yet due</em>. The Z9999 refund is listed as money taken for an order the shop does not have. "#1008" is settled, shown as matched after ignoring the "#".</p>
-    <p>The journal entry for S1:</p>
+    <p>The journal entry for S1. The bank is debited only with the ₹2,030.00 the statement shows; the ₹9.67 it does not show is booked as a claim on the gateway:</p>
 <pre tabindex="0">                                          debit      credit
-Bank: gateway payouts                  2,039.67
+Bank: gateway payouts                  2,030.00
+Payout not received in the bank:           9.67
+  claim from the gateway
 Payment gateway charges (MDR)             93.50
 Input IGST on gateway charges             16.83
 Refunds to customers                   2,650.00

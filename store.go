@@ -88,6 +88,11 @@ func OpenStore(path string) (*Store, error) {
 	if loaded.Profiles == nil {
 		loaded.Profiles = []recon.Profile{}
 	}
+	for i := range loaded.Profiles {
+		if err := loaded.Profiles[i].Validate(); err != nil {
+			return nil, fmt.Errorf("the data file %s holds a gateway that cannot be used (%v): put your backup copy in its place, or delete the file to start again", absolute, err)
+		}
+	}
 	s.ws = loaded
 	return s, nil
 }

@@ -25,7 +25,7 @@
 
   // Integer minor units to text, without any floating-point step.
   function money(v, cur) {
-    cur = cur || (result && result.currency) || "INR";
+    cur = cur || (result && result.result && result.result.currency) || "INR";
     var neg = v < 0; if (neg) v = -v;
     var whole = String(Math.floor(v / 100)), frac = String(v % 100).padStart(2, "0"), out = "";
     if (cur === "PHP") {

@@ -139,7 +139,9 @@ func TestForeignOriginRefused(t *testing.T) {
 
 func TestDamagedDataFileRefused(t *testing.T) {
 	dir := t.TempDir()
-	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"version":1,"profiles":[{"na`} {
+	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"version":1,"profiles":[{"na`,
+		// valid JSON, but a gateway no form could have saved: it must not be used to judge payouts
+		"edited.json": `{"version":1,"profiles":[{"name":"X","country":"XX","taxPpm":5000000,"methods":[]}],"current":"X"}`} {
 		path := filepath.Join(dir, name)
 		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
@@ -170,5 +172,17 @@ func TestFailedSaveChangesNothing(t *testing.T) {
 	os.WriteFile(dir, nil, 0o600) // the folder is now a file, so the save fails
 	if err := set("C", nil); err == nil || current() != "A" {
 		t.Errorf("a failed save left %q", current())
+	}
+}
+
+// The page formats amounts itself; it must take the currency from the
+// reconciliation (result.result.currency), or every peso shows as rupees.
+func TestPageTakesCurrencyFromTheResult(t *testing.T) {
+	js, err := os.ReadFile("web/assets/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(js), "result.result.currency") || strings.Contains(string(js), "(result && result.currency)") {
+		t.Error("app.js money() does not read the currency from the reconciliation result")
 	}
 }

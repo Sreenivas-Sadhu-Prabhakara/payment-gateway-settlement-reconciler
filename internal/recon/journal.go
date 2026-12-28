@@ -41,6 +41,7 @@ const (
 	AccClearing    = "Gateway clearing: customer payments"
 	AccAdjust      = "Gateway adjustments: investigate"
 	AccUnexplained = "Unexplained settlement difference: investigate"
+	AccNotReceived = "Payout not received in the bank: claim from the gateway"
 	AccIGST        = "Input IGST on gateway charges"
 	AccCGST        = "Input CGST on gateway charges"
 	AccSGST        = "Input SGST on gateway charges"
@@ -68,7 +69,14 @@ func journalEntry(b Batch, p Profile, cur Currency) Entry {
 			e.Credits += -debit
 		}
 	}
-	post(AccBank, b.Net)
+	if b.BankLevel == Bad && b.Net > 0 {
+		// The bank statement shows this payout short or missing: the bank is
+		// debited only with what reached it, the rest is a claim on the gateway.
+		post(AccBank, b.BankAmount)
+		post(AccNotReceived, b.Net-b.BankAmount)
+	} else {
+		post(AccBank, b.Net)
+	}
 	post(AccCharges, b.Fees)
 	switch {
 	case p.Country == "PH":
